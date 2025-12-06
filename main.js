@@ -9,6 +9,18 @@ const rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout
 });
+
+const backupDir = path.join(__dirname, 'backups');
+
+function createBackup(records) {
+  fs.mkdirSync(backupDir, { recursive: true }); 
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-'); 
+  const backupFile = path.join(backupDir, `backup_${timestamp}.json`);
+  fs.writeFileSync(backupFile, JSON.stringify(records, null, 2), 'utf8');
+  console.log(`🗄️ Backup created: ${backupFile}`);
+}
+
+
 function menu() {
   console.log(`
 ===== NodeVault =====
@@ -32,6 +44,7 @@ function menu() {
           rl.question('Enter value: ', value => {
             db.addRecord({ name, value });
             console.log('✅ Record added successfully!');
+            createBackup(db.listRecords());
             menu();
           });
         });
@@ -63,6 +76,7 @@ function menu() {
         rl.question('Enter record ID to delete: ', id => {
           const deleted = db.deleteRecord(Number(id));
           console.log(deleted ? '🗑️ Record deleted!' : '❌ Record not found.');
+          if (deleted) createBackup(db.listRecords());
           menu();
         });
         break;
