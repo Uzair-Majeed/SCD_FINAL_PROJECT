@@ -1,0 +1,31 @@
+version: "3.8"
+
+services:
+  mongo:
+    image: mongo:4.4
+    restart: always
+    container_name: nodevault-mongo
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - nodevault-net
+
+  backend:
+    build:
+      context: .
+    container_name: nodevault-app
+    depends_on:
+      - mongo
+    ports:
+      - "3000:3000"
+    environment:
+      - MONGO_URI=mongodb://nodevault-mongo:27017/vaultdb
+    networks:
+      - nodevault-net
+
+networks:
+  nodevault-net:
+
+volumes:
+  mongo-data:
+
