@@ -9,7 +9,6 @@ const rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout
 });
-
 function menu() {
   console.log(`
 ===== NodeVault =====
@@ -17,18 +16,18 @@ function menu() {
 2. List Records
 3. Update Record
 4. Delete Record
-5. Search Records       <-- NEW
-6. Sort Records         <-- NEW
-7. Export Data          <-- NEW
-8. View Vault Statistics <-- NEW
+5. Search Records
+6. Sort Records
+7. Export Data
+8. View Vault Statistics
 9. Exit
 =====================
 `);
 
-
   rl.question('Choose option: ', ans => {
     switch (ans.trim()) {
-      case '1':
+
+      case '1': {
         rl.question('Enter name: ', name => {
           rl.question('Enter value: ', value => {
             db.addRecord({ name, value });
@@ -37,15 +36,17 @@ function menu() {
           });
         });
         break;
+      }
 
-      case '2':
+      case '2': {
         const records = db.listRecords();
         if (records.length === 0) console.log('No records found.');
         else records.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value}`));
         menu();
         break;
+      }
 
-      case '3':
+      case '3': {
         rl.question('Enter record ID to update: ', id => {
           rl.question('New name: ', name => {
             rl.question('New value: ', value => {
@@ -56,63 +57,65 @@ function menu() {
           });
         });
         break;
+      }
 
-      case '4':
+      case '4': {
         rl.question('Enter record ID to delete: ', id => {
           const deleted = db.deleteRecord(Number(id));
           console.log(deleted ? '🗑️ Record deleted!' : '❌ Record not found.');
           menu();
         });
         break;
+      }
 
-    case '5':
+      case '5': {
         rl.question('Enter search keyword: ', term => {
-        term = term.trim().toLowerCase();
+          term = term.trim().toLowerCase();
+          const records = db.listRecords();
+          const results = records.filter(r => r.id.toString() === term || r.name.toLowerCase().includes(term));
+          if (results.length === 0) console.log("No records found.");
+          else results.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value}`));
+          menu();
+        });
+        break;
+      }
+
+      case '6': {
+        rl.question('Sort by field (name/created): ', field => {
+          rl.question('Order (asc/desc): ', order => {
+            const records = [...db.listRecords()]; // copy to avoid mutation
+            if (field.toLowerCase() === 'name') records.sort((a,b) => a.name.localeCompare(b.name));
+            else records.sort((a,b) => new Date(a.created) - new Date(b.created));
+            if (order.toLowerCase() === 'desc') records.reverse();
+            records.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.created}`));
+            menu();
+          });
+        });
+        break;
+      }
+
+      case '7': {
+        const exportFile = path.join(__dirname, 'export.txt');
         const records = db.listRecords();
-        const results = records.filter(r => r.id.toString() === term ||        r.name.toLowerCase().includes(term));
-        if (results.length === 0) console.log("No records found.");
-        else results.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value}`));
+        const header = `Export Date: ${new Date().toISOString()}\nTotal Records: ${records.length}\nFile: export.txt\n\n`;
+        const body = records.map((r,i) => `${i+1}. ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.created}\n`).join('');
+        fs.writeFileSync(exportFile, header + body, 'utf8');
+        console.log('Data exported successfully to export.txt');
         menu();
-  });
-  break;
-  
-  case '6':
-    rl.question('Sort by field (name/created): ', field => {
-    rl.question('Order (asc/desc): ', order => {
-      const records = [...db.listRecords()];
-      
-      if (field.toLowerCase() === 'name') records.sort((a,b) => a.name.localeCompare(b.name));
-      else records.sort((a,b) => new Date(a.created) - new Date(b.created));
-      
-      if (order.toLowerCase() === 'desc') records.reverse();
-      
-      records.forEach(r => console.log(`ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.created}`));
-      menu();
-    });
-  });
-  break;
+        break;
+      }
 
-
-    case '7':
-    const exportFile = path.join(__dirname, 'export.txt');
-    const records = db.listRecords();
-    const header = `Export Date: ${new Date().toISOString()}\nTotal Records: ${records.length}\nFile: export.txt\n\n`;
-    const body = records.map((r,i) => `${i+1}. ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.created}\n`).join('');
-  
-  fs.writeFileSync(exportFile, header + body, 'utf8');
-  
-  console.log('Data exported successfully to export.txt');
-    menu();
-  break;
-      
-      case '9':
+      case '9': {
         console.log('👋 Exiting NodeVault...');
         rl.close();
         break;
+      }
 
-      default:
+      default: {
         console.log('Invalid option.');
         menu();
+      }
+
     }
   });
 }
