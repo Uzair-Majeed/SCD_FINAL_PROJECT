@@ -1,5 +1,8 @@
 const readline = require('readline');
 const db = require('./db');
+
+const fs = require('fs');
+const path = require('path');
 require('./events/logger'); // Initialize event logger
 
 const rl = readline.createInterface({
@@ -89,6 +92,19 @@ function menu() {
   });
   break;
 
+
+    case '7':
+    const exportFile = path.join(__dirname, 'export.txt');
+    const records = db.listRecords();
+    const header = `Export Date: ${new Date().toISOString()}\nTotal Records: ${records.length}\nFile: export.txt\n\n`;
+    const body = records.map((r,i) => `${i+1}. ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${r.created}\n`).join('');
+  
+  fs.writeFileSync(exportFile, header + body, 'utf8');
+  
+  console.log('Data exported successfully to export.txt');
+    menu();
+  break;
+      
       case '9':
         console.log('👋 Exiting NodeVault...');
         rl.close();
